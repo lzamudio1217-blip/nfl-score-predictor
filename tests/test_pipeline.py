@@ -10,8 +10,8 @@ from nfl_scores.evaluate import evaluate
 def games():
     return clean(pd.DataFrame({
         "game_id": ["g1", "g2", "g3"],
-        "season": [2021, 2022, 2025],
-        "gameday": ["2021-09-12", "2022-09-11", "2025-09-07"],
+        "season": [2021, 2025, 2026],
+        "gameday": ["2021-09-12", "2025-09-07", "2026-09-13"],
         "home_team": ["OAK", "KC", "LV"],
         "away_team": ["KC", "LV", "KC"],
         "home_score": [20, 30, 10],

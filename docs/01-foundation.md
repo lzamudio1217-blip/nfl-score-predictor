@@ -24,8 +24,8 @@ Cleaning does two things:
 | Set | Seasons | Games | Use |
 |---|---|---|---|
 | Train | 1999-2021 | 6,137 | The model learns from these |
-| Validation | 2022-2024 | 854 | Compare ideas and features |
-| Test | 2025 onward | grows weekly | Final check, used once |
+| Validation | 2022-2025 | 1,139 | Compare ideas and features |
+| Test | 2026 (ends early 2027) | grows weekly | Final check, used once |
 
 The split follows time because real predictions do. A random split would let
 the model learn from later games in a season and then "predict" earlier ones.
@@ -57,8 +57,8 @@ betting lines are only final close to kickoff.
 The main measure is **mean absolute error**: how many points a prediction
 misses by, on average, per team.
 
-The betting line misses each team's score by 7.11 points. Always guessing the
-league average misses by 7.65. That narrow gap shows how random single games
+The betting line misses each team's score by 7.15 points. Always guessing the
+league average misses by 7.71. That narrow gap shows how random single games
 are. Exact scores are hit well under 1% of the time by every baseline.
 
-A realistic goal is to beat recent form (7.37) and get close to 7.11.
+A realistic goal is to beat recent form (7.41) and get close to 7.15.

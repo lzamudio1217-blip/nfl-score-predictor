@@ -6,13 +6,13 @@ Predicting the final score of NFL games (both teams' points) with machine learni
 
 ## Scoreboard
 
-Validation seasons 2022-2024, 854 games. For every column except the last two, lower is better.
+Validation seasons 2022-2025, 1,139 games. For every column except the last two, lower is better.
 
 | Prediction | Points off per team | Margin error | Total error | Winner % | Exact score % |
 |---|---|---|---|---|---|
-| League average | 7.65 | 10.60 | 10.60 | 56.0 | 0.23 |
-| Recent team form | 7.37 | 9.96 | 10.49 | 61.9 | 0.23 |
-| Betting line | 7.11 | 9.49 | 10.11 | 68.1 | 0.12 |
+| League average | 7.71 | 10.70 | 10.71 | 55.4 | 0.26 |
+| Recent team form | 7.41 | 10.01 | 10.53 | 62.2 | 0.18 |
+| Betting line | 7.15 | 9.54 | 10.19 | 67.5 | 0.09 |
 
 ## Setup
 

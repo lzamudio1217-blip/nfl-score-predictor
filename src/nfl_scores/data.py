@@ -18,7 +18,7 @@ RELOCATED = {"OAK": "LV", "SD": "LAC", "STL": "LA"}
 
 # Time-based splits. The test seasons stay untouched until the final model.
 TRAIN_END = 2021
-VALID_END = 2024
+VALID_END = 2025
 
 
 def download(path: Path = RAW_PATH) -> Path:
