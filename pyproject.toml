@@ -7,7 +7,7 @@ name = "nfl-scores"
 version = "0.1.0"
 description = "Predicting NFL final scores with machine learning"
 requires-python = ">=3.11"
-dependencies = ["pandas>=2.2", "scikit-learn>=1.5"]
+dependencies = ["pandas>=2.2", "pyarrow>=15", "scikit-learn>=1.5", "tzdata"]
 
 [project.optional-dependencies]
 dev = ["pytest>=8"]

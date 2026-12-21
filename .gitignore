@@ -8,3 +8,4 @@ __pycache__/
 # Data is re-downloaded by code, not stored in git
 data/raw/*
 !data/raw/.gitkeep
+data/processed/
