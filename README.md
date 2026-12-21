@@ -2,7 +2,7 @@
 
 Predicting the final score of NFL games (both teams' points) with machine learning.
 
-**Status:** features (including quarterback ratings) and models are done. Next: live 2026 predictions.
+**Status:** models are locked and making live 2026 predictions, saved in [`predictions/`](predictions/2026) before kickoff.
 
 ## Scoreboard
 
@@ -50,6 +50,8 @@ Requires Python 3.11 or newer.
 | `src/nfl_scores/stadiums.py` | Stadium locations, distance and time zones |
 | `src/nfl_scores/features.py` | Build the model's input table |
 | `src/nfl_scores/model.py` | Train and compare models |
+| `src/nfl_scores/live.py` | Lock the models, predict and grade |
+| `models/`, `forecasts/`, `predictions/` | Locked weights, weather inputs, saved predictions |
 | `src/nfl_scores/baselines.py` | Simple predictions a model has to beat |
 | `src/nfl_scores/evaluate.py` | Scoring used for every prediction |
 | `tests/` | Checks, including one for data leakage |
@@ -62,6 +64,7 @@ Requires Python 3.11 or newer.
 3. [First model](docs/03-first-model.md)
 4. [The quarterback](docs/04-quarterback.md)
 5. [Scheme matchups](docs/05-scheme.md) (tested, did not help)
+6. [Lock and predict](docs/06-live-predictions.md)
 
 ## Data
 
