@@ -45,6 +45,8 @@ Requires Python 3.11 or newer.
 | `src/nfl_scores/pbp.py` | Turn play-by-play into totals per team per game |
 | `src/nfl_scores/elo.py` | Elo ratings |
 | `src/nfl_scores/quarterback.py` | Quarterback ratings |
+| `src/nfl_scores/scheme.py` | Formation and coverage matchups (tested, not in the models) |
+| `src/nfl_scores/scheme_test.py` | The test of those matchups |
 | `src/nfl_scores/stadiums.py` | Stadium locations, distance and time zones |
 | `src/nfl_scores/features.py` | Build the model's input table |
 | `src/nfl_scores/model.py` | Train and compare models |
@@ -59,6 +61,7 @@ Requires Python 3.11 or newer.
 2. [Features](docs/02-features.md)
 3. [First model](docs/03-first-model.md)
 4. [The quarterback](docs/04-quarterback.md)
+5. [Scheme matchups](docs/05-scheme.md) (tested, did not help)
 
 ## Data
 

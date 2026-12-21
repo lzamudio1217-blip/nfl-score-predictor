@@ -13,6 +13,7 @@ from nfl_scores.data import load_games
 from nfl_scores.elo import add_elo
 from nfl_scores.pbp import TEAM_GAMES_PATH, load_qb_games, load_team_games
 from nfl_scores.quarterback import add_quarterbacks
+from nfl_scores.scheme import FULL, LIVE, add_scheme, load_scheme_plays
 from nfl_scores.stadiums import VENUE_FIXES, hours_shift, miles
 
 HALF_LIFE = 8            # games until a result counts half as much
@@ -45,6 +46,8 @@ GROUPS = {
     "weather": ["wind", "precip", "cold", "hot"],
 }
 FEATURES = [name for names in GROUPS.values() for name in names]
+# Tested in scheme_test.py and left out of the models: they did not help.
+SCHEME_LIVE, SCHEME_FULL = LIVE, FULL
 
 
 def team_log(games: pd.DataFrame, totals: pd.DataFrame) -> pd.DataFrame:
@@ -141,7 +144,8 @@ def weather(games: pd.DataFrame, reports: pd.Series) -> pd.DataFrame:
 
 
 def build(
-    games: pd.DataFrame, totals: pd.DataFrame, qb_games: pd.DataFrame, **qb_settings
+    games: pd.DataFrame, totals: pd.DataFrame, qb_games: pd.DataFrame,
+    scheme_plays: pd.DataFrame | None = None, **qb_settings
 ) -> pd.DataFrame:
     form = pregame_form(team_log(games, totals))
     form = {side: part.set_index("game_id").drop(columns="side")
@@ -149,6 +153,7 @@ def build(
     reports = totals.drop_duplicates("game_id").set_index("game_id")["weather"]
     elo, trips, sky = add_elo(games), travel(games), weather(games, reports)
     qbs = add_quarterbacks(games, qb_games, **qb_settings)
+    scheme = None if scheme_plays is None else add_scheme(games, scheme_plays)
     # The schedule counts week 1 as 7 days' rest, so openers are not byes.
     bye = {s: (games[f"{s}_rest"] >= 13).astype(int) for s in ("home", "away")}
 
@@ -183,12 +188,18 @@ def build(
         row["travel_miles"] = trips[f"{side}_miles"]
         row["opp_travel_miles"] = trips[f"{other}_miles"]
         row["tz_shift"] = trips[f"{side}_tz"]
+        if scheme is not None:
+            for name in SCHEME_FULL:
+                # No charting yet means no known edge.
+                row[name] = scheme[f"{side}_{name}"].fillna(0)
         rows.append(row.join(sky))
     return pd.concat(rows, ignore_index=True)
 
 
-def load_features() -> pd.DataFrame:
-    return build(load_games(), load_team_games(), load_qb_games())
+def load_features(scheme: bool = False) -> pd.DataFrame:
+    """`scheme=True` adds the scheme matchups, which takes about a minute."""
+    plays = load_scheme_plays() if scheme else None
+    return build(load_games(), load_team_games(), load_qb_games(), plays)
 
 
 if __name__ == "__main__":
