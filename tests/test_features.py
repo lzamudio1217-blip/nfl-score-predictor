@@ -4,7 +4,8 @@ import pytest
 from nfl_scores.data import clean
 from nfl_scores.elo import CARRYOVER, MEAN, add_elo
 from nfl_scores.features import FEATURES, build
-from nfl_scores.pbp import summarize
+from nfl_scores.pbp import summarize, summarize_passers
+from nfl_scores.quarterback import PRIOR_EPA, add_quarterbacks
 from nfl_scores.stadiums import hours_shift, miles
 
 STATS = ["plays", "epa", "success", "pass_plays", "pass_epa", "rush_plays", "rush_epa",
@@ -24,6 +25,8 @@ def games():
         "location": "Home", "stadium_id": ["KAN00", "SEA00"] * 2,
         "home_rest": [7, 7, 7, 14], "away_rest": [7, 7, 7, 14],
         "spread_line": [3.0, -1.0, 4.0, -2.0], "total_line": 48.0,
+        "home_qb_id": ["mahomes", "wilson", "mahomes", "smith"],
+        "away_qb_id": ["wilson", "mahomes", "wilson", None],
         "roof": "outdoors", "temp": [70.0, 60.0, 90.0, 20.0], "wind": [5.0, 71.0, 0.0, 9.0],
     }))
 
@@ -40,18 +43,28 @@ def totals(games):
     return pd.DataFrame(rows)
 
 
-def test_no_feature_sees_its_own_or_later_results(games, totals):
-    before = build(games, totals)
+@pytest.fixture
+def qb_games():
+    return pd.DataFrame({
+        "game_id": ["g0", "g0", "g1", "g1", "g2", "g2"],
+        "qb_id": ["mahomes", "wilson"] * 3,
+        "dropbacks": [40] * 6, "epa": [20.0, -10.0] * 3,
+    })
+
+
+def test_no_feature_sees_its_own_or_later_results(games, totals, qb_games):
+    before = build(games, totals, qb_games)
     games.loc[2:, ["home_score", "away_score"]] = [70, 0]
     late = totals["game_id"].isin(["g2", "g3"])
     totals.loc[late, STATS] = 999
-    after = build(games, totals)
+    qb_games.loc[qb_games["game_id"] == "g2", "epa"] = 500
+    after = build(games, totals, qb_games)
     early = before["game_id"].isin(["g0", "g1", "g2"])
     pd.testing.assert_frame_equal(before.loc[early, FEATURES], after.loc[early, FEATURES])
 
 
-def test_two_rows_per_game_mirror_each_other(games, totals):
-    table = build(games, totals)
+def test_two_rows_per_game_mirror_each_other(games, totals, qb_games):
+    table = build(games, totals, qb_games)
     assert len(table) == 2 * len(games)
     for col in ("spread", "elo_diff", "margin_diff", "home_field", "rest_diff"):
         assert table.groupby("game_id")[col].sum().abs().max() < 1e-9
@@ -65,8 +78,8 @@ def test_elo_carries_over_partially(games):
     assert 0 < kc_open - MEAN < CARRYOVER * 100
 
 
-def test_weather_rules(games, totals):
-    table = build(games, totals)
+def test_weather_rules(games, totals, qb_games):
+    table = build(games, totals, qb_games)
     home = table[table["side"] == "home"].set_index("game_id")
     assert home["precip"].tolist() == [1, 0, 1, 0]
     assert home["wind"].max() == 35
@@ -81,12 +94,24 @@ def test_travel():
     assert hours_shift("NYC01", "SEA00", day) == -3
 
 
+def test_quarterback_ratings(games, qb_games):
+    qbs = add_quarterbacks(games, qb_games)
+    assert qbs.loc[0, "home_qb"] == PRIOR_EPA           # nothing known yet
+    assert qbs.loc[2, "home_qb"] > PRIOR_EPA > qbs.loc[2, "away_qb"]
+    assert qbs.loc[3, "home_new_qb"] == 1               # Smith replaces Wilson
+    assert qbs.loc[3, "home_qb"] == PRIOR_EPA
+    assert qbs.loc[3, "home_qb_change"] > 0             # Wilson had played badly
+    assert qbs.loc[3, "away_new_qb"] == 0               # not announced: keep Mahomes
+    assert qbs.loc[3, "away_qb"] > qbs.loc[2, "home_qb"]
+
+
 def test_summarize_counts():
     base = {"game_id": "g", "posteam": "KC", "defteam": "SEA", "epa": 0.5, "success": 1,
             "play_type": "pass", "pass": 1, "rush": 0, "sack": 0, "yards_gained": 10,
             "third_down_converted": 1, "third_down_failed": 0, "interception": 0,
             "fumble_lost": 0, "two_point_attempt": 0, "fixed_drive": 1,
-            "drive_inside20": 1, "fixed_drive_result": "Touchdown", "weather": "Sunny"}
+            "drive_inside20": 1, "fixed_drive_result": "Touchdown", "weather": "Sunny",
+            "id": "mahomes"}
     plays = pd.DataFrame([
         base,
         base | {"play_type": "run", "pass": 0, "rush": 1, "epa": -0.2, "success": 0,
@@ -97,3 +122,5 @@ def test_summarize_counts():
     assert (row["plays"], row["pass_plays"], row["rush_plays"]) == (2, 1, 1)
     assert (row["third_downs"], row["third_down_converted"], row["giveaways"]) == (2, 1, 1)
     assert (row["red_zone_trips"], row["red_zone_tds"]) == (1, 1)
+    passer = summarize_passers(plays).iloc[0]
+    assert (passer["qb_id"], passer["dropbacks"], passer["epa"]) == ("mahomes", 1, 0.5)

@@ -98,6 +98,21 @@ def main() -> None:
         gain, low, high = gain_range(truth, preds[ours], preds[theirs])
         print(f"  {ours} vs {theirs}: {gain:+.3f} ({low:+.3f} to {high:+.3f})")
 
+    print("\nWhat the quarterback features add (points better per team)")
+    new_qb = valid.groupby("game_id")["new_qb"].max().reindex(truth.index) == 1
+    qb_names = GROUPS["quarterback"]
+    for label, features in (("no betting lines", NO_MARKET), ("all features", FEATURES)):
+        kept = [f for f in features if f not in qb_names]
+        before = predict(fit(train, kept, "ridge"), valid, kept)
+        after = preds[f"Ridge, {label}"]
+        for where, games in (("all games", truth), ("new starter", truth[new_qb]),
+                             ("same starters", truth[~new_qb])):
+            gain, low, high = gain_range(games, after, before)
+            old, new = evaluate(games, before), evaluate(games, after)
+            print(f"  {label}, {where} ({len(games)}): {old['score_mae']:.3f} -> "
+                  f"{new['score_mae']:.3f}, {gain:+.3f} ({low:+.3f} to {high:+.3f}), "
+                  f"winners {old['winner_pct']:.1f}% -> {new['winner_pct']:.1f}%")
+
     print("\nRidge without betting lines, leaving out one group at a time")
     full = board.loc["Ridge, no betting lines", "score_mae"]
     for group, names in GROUPS.items():
@@ -106,7 +121,7 @@ def main() -> None:
         kept = [f for f in NO_MARKET if f not in names]
         pred = predict(fit(train, kept, "ridge"), valid, kept)
         gain, low, high = gain_range(truth, preds["Ridge, no betting lines"], pred)
-        print(f"  without {group:<11}{full + gain:.3f}  "
+        print(f"  without {group:<12}{full + gain:.3f}  "
               f"({gain:+.3f}, range {low:+.3f} to {high:+.3f})")
 
 

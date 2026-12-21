@@ -2,7 +2,7 @@
 
 Predicting the final score of NFL games (both teams' points) with machine learning.
 
-**Status:** 25 requested features and a first model are done. Next: improving the model, then live 2026 predictions.
+**Status:** features (including quarterback ratings) and models are done. Next: live 2026 predictions.
 
 ## Scoreboard
 
@@ -13,10 +13,10 @@ Validation seasons 2022-2025, 1,139 games. For every column except the last two,
 | League average | 7.71 | 10.70 | 10.71 | 55.4 | 0.26 |
 | Recent team form | 7.41 | 10.01 | 10.53 | 62.2 | 0.18 |
 | Betting line | 7.15 | 9.54 | 10.19 | 67.5 | 0.09 |
-| Ridge, no betting lines | 7.30 | 9.89 | 10.41 | 63.1 | 0.26 |
-| Ridge, all features | 7.15 | 9.56 | 10.19 | 67.4 | 0.26 |
-| Trees, no betting lines | 7.34 | 9.93 | 10.43 | 64.6 | 0.18 |
-| Trees, all features | 7.17 | 9.60 | 10.27 | 67.6 | 0.53 |
+| Ridge, no betting lines | 7.25 | 9.85 | 10.34 | 64.1 | 0.18 |
+| Ridge, all features | 7.15 | 9.60 | 10.20 | 67.3 | 0.09 |
+| Trees, no betting lines | 7.29 | 9.86 | 10.37 | 65.7 | 0.18 |
+| Trees, all features | 7.17 | 9.63 | 10.25 | 67.2 | 0.61 |
 
 ## Setup
 
@@ -44,6 +44,7 @@ Requires Python 3.11 or newer.
 | `src/nfl_scores/data.py` | Download, clean and split the games |
 | `src/nfl_scores/pbp.py` | Turn play-by-play into totals per team per game |
 | `src/nfl_scores/elo.py` | Elo ratings |
+| `src/nfl_scores/quarterback.py` | Quarterback ratings |
 | `src/nfl_scores/stadiums.py` | Stadium locations, distance and time zones |
 | `src/nfl_scores/features.py` | Build the model's input table |
 | `src/nfl_scores/model.py` | Train and compare models |
@@ -57,6 +58,7 @@ Requires Python 3.11 or newer.
 1. [Foundation: data, splits and baselines](docs/01-foundation.md)
 2. [Features](docs/02-features.md)
 3. [First model](docs/03-first-model.md)
+4. [The quarterback](docs/04-quarterback.md)
 
 ## Data
 

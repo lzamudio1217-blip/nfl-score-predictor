@@ -1,4 +1,4 @@
-"""Turn play-by-play into one row of raw totals per team per game.
+"""Turn play-by-play into raw totals per team and per passer, for each game.
 
 Run with:  python -m nfl_scores.pbp
 """
@@ -16,12 +16,13 @@ PBP_URL = (
 )
 PBP_DIR = RAW_PATH.parent / "pbp"
 TEAM_GAMES_PATH = RAW_PATH.parents[1] / "processed" / "team_games.parquet"
+QB_GAMES_PATH = TEAM_GAMES_PATH.with_name("qb_games.parquet")
 
 COLUMNS = [
     "game_id", "posteam", "defteam", "epa", "success", "play_type", "pass", "rush",
     "sack", "yards_gained", "third_down_converted", "third_down_failed",
     "interception", "fumble_lost", "two_point_attempt", "fixed_drive",
-    "drive_inside20", "fixed_drive_result", "weather",
+    "drive_inside20", "fixed_drive_result", "weather", "id",
 ]
 
 
@@ -33,16 +34,30 @@ def download(seasons, refresh=()) -> None:
             urlretrieve(PBP_URL.format(season=season), path)
 
 
+def real_snaps(plays: pd.DataFrame) -> pd.DataFrame:
+    """Passes and runs, without two-point tries."""
+    return plays[
+        plays["posteam"].notna() & (plays["posteam"] != "")
+        & ((plays["pass"] == 1) | (plays["rush"] == 1))
+        & plays["epa"].notna()
+        & (plays["two_point_attempt"] != 1)
+    ].copy()
+
+
+def summarize_passers(plays: pd.DataFrame) -> pd.DataFrame:
+    """Dropbacks (passes, sacks, scrambles) and their EPA for each passer."""
+    dropbacks = real_snaps(plays)
+    dropbacks = dropbacks[dropbacks["pass"] == 1]
+    table = dropbacks.groupby(["game_id", "id"])["epa"].agg(dropbacks="size", epa="sum")
+    return table.reset_index().rename(columns={"id": "qb_id"})
+
+
 def summarize(plays: pd.DataFrame) -> pd.DataFrame:
     """Count what each offense did. Totals, not rates: rates come later."""
     plays = plays[plays["posteam"].notna() & (plays["posteam"] != "")]
     keys = ["game_id", "posteam", "defteam"]
 
-    snaps = plays[
-        ((plays["pass"] == 1) | (plays["rush"] == 1))
-        & plays["epa"].notna()
-        & (plays["two_point_attempt"] != 1)
-    ].copy()
+    snaps = real_snaps(plays)
     is_pass = snaps["pass"] == 1
     counted = snaps["play_type"] != "no_play"  # wiped out by a penalty
     snaps["plays"] = 1
@@ -75,15 +90,18 @@ def summarize(plays: pd.DataFrame) -> pd.DataFrame:
     return totals.reset_index().merge(weather, on="game_id", how="left")
 
 
-def build(seasons) -> pd.DataFrame:
-    parts = [
-        summarize(pd.read_parquet(PBP_DIR / f"{s}.parquet", columns=COLUMNS))
-        for s in seasons
-    ]
-    table = pd.concat(parts, ignore_index=True)
+def build(seasons) -> tuple[pd.DataFrame, pd.DataFrame]:
+    teams, passers = [], []
+    for season in seasons:
+        plays = pd.read_parquet(PBP_DIR / f"{season}.parquet", columns=COLUMNS)
+        teams.append(summarize(plays))
+        passers.append(summarize_passers(plays))
+    team_games = pd.concat(teams, ignore_index=True)
+    qb_games = pd.concat(passers, ignore_index=True)
     TEAM_GAMES_PATH.parent.mkdir(parents=True, exist_ok=True)
-    table.to_parquet(TEAM_GAMES_PATH)
-    return table
+    team_games.to_parquet(TEAM_GAMES_PATH)
+    qb_games.to_parquet(QB_GAMES_PATH)
+    return team_games, qb_games
 
 
 def load_team_games() -> pd.DataFrame:
@@ -92,11 +110,18 @@ def load_team_games() -> pd.DataFrame:
     return pd.read_parquet(TEAM_GAMES_PATH)
 
 
+def load_qb_games() -> pd.DataFrame:
+    if not QB_GAMES_PATH.exists():
+        main()
+    return pd.read_parquet(QB_GAMES_PATH)
+
+
 def main() -> None:
     seasons = sorted(load_games()["season"].unique())
     download(seasons, refresh=seasons[-1:])
-    table = build(seasons)
-    print(f"{len(table)} team-games from {table.game_id.nunique()} games")
+    table, qb_games = build(seasons)
+    print(f"{len(table)} team-games from {table.game_id.nunique()} games, "
+          f"{qb_games.qb_id.nunique()} passers")
 
 
 if __name__ == "__main__":

@@ -11,7 +11,8 @@ import pandas as pd
 
 from nfl_scores.data import load_games
 from nfl_scores.elo import add_elo
-from nfl_scores.pbp import TEAM_GAMES_PATH, load_team_games
+from nfl_scores.pbp import TEAM_GAMES_PATH, load_qb_games, load_team_games
+from nfl_scores.quarterback import add_quarterbacks
 from nfl_scores.stadiums import VENUE_FIXES, hours_shift, miles
 
 HALF_LIFE = 8            # games until a result counts half as much
@@ -35,6 +36,7 @@ GROUPS = {
     "elo": ["elo_diff", "elo_open_diff"],
     "epa": ["off_epa", "opp_def_epa", "off_pass_epa", "opp_def_pass_epa",
             "off_rush_epa", "opp_def_rush_epa", "off_success", "opp_def_success"],
+    "quarterback": ["qb_rating", "qb_change", "opp_qb_rating", "opp_qb_change"],
     "scoring": ["margin_diff", "points_for", "opp_points_allowed"],
     "efficiency": ["net_ypp_diff", "net_third_down_diff", "off_red_zone",
                    "opp_def_red_zone", "net_sack_diff", "net_turnover_diff"],
@@ -138,12 +140,15 @@ def weather(games: pd.DataFrame, reports: pd.Series) -> pd.DataFrame:
     return out.mask(indoors, 0.0)
 
 
-def build(games: pd.DataFrame, totals: pd.DataFrame) -> pd.DataFrame:
+def build(
+    games: pd.DataFrame, totals: pd.DataFrame, qb_games: pd.DataFrame, **qb_settings
+) -> pd.DataFrame:
     form = pregame_form(team_log(games, totals))
     form = {side: part.set_index("game_id").drop(columns="side")
             for side, part in form.groupby("side")}
     reports = totals.drop_duplicates("game_id").set_index("game_id")["weather"]
     elo, trips, sky = add_elo(games), travel(games), weather(games, reports)
+    qbs = add_quarterbacks(games, qb_games, **qb_settings)
     # The schedule counts week 1 as 7 days' rest, so openers are not byes.
     bye = {s: (games[f"{s}_rest"] >= 13).astype(int) for s in ("home", "away")}
 
@@ -163,6 +168,10 @@ def build(games: pd.DataFrame, totals: pd.DataFrame) -> pd.DataFrame:
         for rate in ("epa", "pass_epa", "rush_epa", "success", "red_zone"):
             row[f"off_{rate}"] = us[f"off_{rate}"]
             row[f"opp_def_{rate}"] = them[f"def_{rate}"]
+        row["qb_rating"], row["opp_qb_rating"] = qbs[f"{side}_qb"], qbs[f"{other}_qb"]
+        row["qb_change"] = qbs[f"{side}_qb_change"]
+        row["opp_qb_change"] = qbs[f"{other}_qb_change"]
+        row["new_qb"] = qbs[f"{side}_new_qb"]  # for analysis, not a model input
         row["points_for"] = us["points_for"]
         row["opp_points_allowed"] = them["points_allowed"]
         for name in ("margin", "net_ypp", "net_third_down", "net_sack", "net_turnover"):
@@ -179,7 +188,7 @@ def build(games: pd.DataFrame, totals: pd.DataFrame) -> pd.DataFrame:
 
 
 def load_features() -> pd.DataFrame:
-    return build(load_games(), load_team_games())
+    return build(load_games(), load_team_games(), load_qb_games())
 
 
 if __name__ == "__main__":

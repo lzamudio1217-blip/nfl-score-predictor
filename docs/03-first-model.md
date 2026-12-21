@@ -1,5 +1,8 @@
 # Step 3: First model
 
+These results are from before the quarterback features in step 4. The README
+has the current scoreboard.
+
 ## Two kinds of model
 
 - **Ridge regression** gives each feature a weight and adds them up. The
