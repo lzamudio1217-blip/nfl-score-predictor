@@ -4,7 +4,21 @@ Predicting the final score of NFL games (both teams' points) with machine learni
 
 **Status:** models are locked and making live 2026 predictions, saved in [`predictions/`](predictions/2026) before kickoff.
 
-## Scoreboard
+## Final test: 2026
+
+Locked models, 223 games from weeks 1-15 they never trained on, scored once.
+
+| Prediction | Points off per team | Winner % |
+|---|---|---|
+| Recent team form | 7.67 | 63.4 |
+| Locked model, no betting lines | 7.39 | 66.1 |
+| Betting line | 7.25 | 67.4 |
+| **Locked model, all features** | **7.24** | 67.0 |
+
+The model clearly beats recent form and ties the betting line.
+[Details](docs/07-final-test.md)
+
+## Validation scoreboard
 
 Validation seasons 2022-2025, 1,139 games. For every column except the last two, lower is better.
 
@@ -52,6 +66,7 @@ Requires Python 3.11 or newer.
 | `src/nfl_scores/model.py` | Train and compare models |
 | `src/nfl_scores/live.py` | Lock the models, predict and grade |
 | `models/`, `forecasts/`, `predictions/` | Locked weights, weather inputs, saved predictions |
+| `src/nfl_scores/final_test.py`, `results/` | The one-time 2026 test |
 | `src/nfl_scores/baselines.py` | Simple predictions a model has to beat |
 | `src/nfl_scores/evaluate.py` | Scoring used for every prediction |
 | `tests/` | Checks, including one for data leakage |
@@ -65,6 +80,7 @@ Requires Python 3.11 or newer.
 4. [The quarterback](docs/04-quarterback.md)
 5. [Scheme matchups](docs/05-scheme.md) (tested, did not help)
 6. [Lock and predict](docs/06-live-predictions.md)
+7. [The one-time 2026 test](docs/07-final-test.md)
 
 ## Data
 

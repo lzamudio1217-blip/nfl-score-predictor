@@ -1,0 +1,14 @@
+2026 test: 223 games, weeks 1-15
+
+                          score_mae  margin_mae  total_mae  winner_pct  exact_pct
+League average                 8.05       10.83      11.49       52.04        0.0
+Recent team form               7.67        9.84      11.29       63.35        0.9
+Betting line                   7.25        9.33      10.41       67.42        0.0
+Locked, no betting lines       7.39        9.43      10.77       66.06        0.0
+Locked, all features           7.24        9.30      10.35       66.97        0.9
+
+Points better per team (95% range)
+  Locked, no betting lines vs Recent team form: +0.276 (+0.075 to +0.472)
+  Locked, no betting lines vs Betting line: -0.135 (-0.308 to +0.040)
+  Locked, all features vs Recent team form: +0.423 (+0.172 to +0.658)
+  Locked, all features vs Betting line: +0.012 (-0.075 to +0.097)
