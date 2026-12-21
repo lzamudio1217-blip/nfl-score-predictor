@@ -7,8 +7,9 @@ python -m nfl_scores.live grade 2026         compare saved predictions with resu
 
 import argparse
 import json
-from datetime import datetime, timezone
+from datetime import datetime
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 import numpy as np
 import pandas as pd
@@ -24,6 +25,8 @@ PREDICTIONS = ROOT / "predictions"
 
 # Ridge strengths picked by the 1999-2021 tuning folds.
 VERSIONS = {"features_only": (NO_MARKET, 300), "with_lines": (FEATURES, 100)}
+PACIFIC = ZoneInfo("America/Los_Angeles")  # PST in winter, PDT in summer
+TIME_FORMAT = "%Y-%m-%d %H:%M %Z"
 GUST_TO_WIND = 0.5  # rough: a day's peak gust is about twice the usual wind
 
 
@@ -76,20 +79,21 @@ def apply_forecasts(rows: pd.DataFrame, forecasts: pd.DataFrame) -> pd.DataFrame
 
 
 def kickoffs(games: pd.DataFrame) -> pd.Series:
+    """Kickoff in Pacific time. The source lists Eastern time."""
     text = games["gameday"].dt.strftime("%Y-%m-%d") + " " + games["gametime"]
-    return pd.to_datetime(text).dt.tz_localize("America/New_York").dt.tz_convert("UTC")
+    return pd.to_datetime(text).dt.tz_localize("America/New_York").dt.tz_convert(PACIFIC)
 
 
 def predict(season: int, week: int) -> pd.DataFrame:
     path = PREDICTIONS / str(season) / f"week_{week:02d}.csv"
     if path.exists():
         raise SystemExit(f"{path.name} already exists. Saved predictions are never changed.")
-    now = datetime.now(timezone.utc)
+    now = datetime.now(PACIFIC)
     games = load_games()
     games = games[(games["season"] == season) & (games["week"] == week)
                   & games["home_score"].isna()].copy()
-    games["kickoff_utc"] = kickoffs(games)
-    games = games[games["kickoff_utc"] > now]
+    games["kickoff_pacific"] = kickoffs(games)
+    games = games[games["kickoff_pacific"] > now]
     if games.empty:
         raise SystemExit("No games left to predict in that week.")
 
@@ -104,15 +108,15 @@ def predict(season: int, week: int) -> pd.DataFrame:
     if len(missing_line):
         raise SystemExit("Missing betting line: " + ", ".join(missing_line))
 
-    out = games[["game_id", "kickoff_utc", "away_team", "home_team",
+    out = games[["game_id", "kickoff_pacific", "away_team", "home_team",
                  "away_qb_name", "home_qb_name", "spread_line", "total_line"]].copy()
-    out.insert(1, "predicted_at_utc", now.strftime("%Y-%m-%d %H:%M"))
-    out["kickoff_utc"] = out["kickoff_utc"].dt.strftime("%Y-%m-%d %H:%M")
+    out.insert(1, "predicted_at_pacific", now.strftime(TIME_FORMAT))
+    out = out.sort_values(["kickoff_pacific", "game_id"])
+    out["kickoff_pacific"] = out["kickoff_pacific"].dt.strftime(TIME_FORMAT)
     for name, model in json.loads(MODEL_PATH.read_text())["versions"].items():
         points = rows.assign(p=score(model, rows)).pivot(index="game_id", columns="side", values="p")
         for side in ("away", "home"):
             out[f"{name}_{side}"] = out["game_id"].map(points[side]).round(1)
-    out = out.sort_values(["kickoff_utc", "game_id"])
     path.parent.mkdir(parents=True, exist_ok=True)
     out.to_csv(path, index=False)
     return out

@@ -28,6 +28,9 @@ The model weights stay fixed, but its inputs (form, Elo, quarterback ratings)
 keep updating with each week's results. That is normal: those results are
 known before the next kickoff.
 
+All times are Pacific. The Week 15 and 16 files first stored UTC times and were
+converted on December 21, 2026. Only the two time columns changed.
+
 ## Assumptions
 
 - **Weather** is a daily forecast. Its peak gust is halved to estimate normal

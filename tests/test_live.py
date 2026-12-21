@@ -30,6 +30,6 @@ def test_forecast_rules():
     assert out.loc[0, "cold"] == 7
 
 
-def test_kickoff_is_converted_from_eastern_time():
+def test_kickoff_is_converted_from_eastern_to_pacific():
     games = pd.DataFrame({"gameday": pd.to_datetime(["2026-12-24"]), "gametime": ["20:15"]})
-    assert str(live.kickoffs(games).iloc[0]) == "2026-12-25 01:15:00+00:00"
+    assert str(live.kickoffs(games).iloc[0]) == "2026-12-24 17:15:00-08:00"
