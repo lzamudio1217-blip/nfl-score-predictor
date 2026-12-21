@@ -1,0 +1,11 @@
+game_id,period,high_f,low_f,max_gust_mph,precip_chance
+2026_15_NE_KC,night,59.3,36.0,36,10
+2026_16_HOU_PHI,night,65.0,33.1,29,75
+2026_16_GB_CHI,day,40.6,20.8,29,10
+2026_16_BUF_DEN,day,55.2,29.3,13,10
+2026_16_LA_SEA,night,46.9,41.4,21,45
+2026_16_CAR_PIT,day,42.7,30.6,12,15
+2026_16_CLE_BAL,day,49.2,36.6,12,15
+2026_16_LAC_MIA,day,75.9,62.5,15,10
+2026_16_NE_NYJ,day,50.0,37.4,10,10
+2026_16_SF_KC,day,48.6,27.6,12,10
